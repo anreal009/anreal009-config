@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Cổng Cấu Hình DNS &amp; Hệ Sinh Thái iOS • anreal009</title>
+    <meta name="description" content="Cấu hình DNS DoH iOS và tài liệu tham khảo cho 8 nền tảng proxy iOS (Shadowrocket, Surge, Loon, Quantumult X, Egern, Stash, LanceX).">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="canonical" href="https://anreal009.github.io/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="anreal009 — iOS Networking Suite">
+    <meta property="og:title" content="Cổng Cấu Hình DNS &amp; Hệ Sinh Thái iOS • anreal009">
+    <meta property="og:description" content="iOS Networking, DoH DNS &amp; Module Suite cho Shadowrocket, Surge, Loon, Quantumult X, Egern, Stash &amp; LanceX.">
+    <meta property="og:url" content="https://anreal009.github.io/">
+    <meta property="og:image" content="https://raw.githubusercontent.com/anreal009/anreal009-config/main/.github/brand/social.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://raw.githubusercontent.com/anreal009/anreal009-config/main/.github/brand/social.png">
+    <meta name="twitter:title" content="Cổng Cấu Hình DNS &amp; Hệ Sinh Thái iOS • anreal009">
+    <meta name="twitter:description" content="iOS Networking, DoH DNS &amp; Module Suite cho 8 proxy clients.">
+    <link rel="icon" href="https://img.icons8.com/color/96/lightning-bolt.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif],
+                        mono: ['JetBrains Mono', monospace]
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+            font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+            overflow-x: hidden;
+        }
+        .ambient-light-top {
+            position: fixed;
+            top: -160px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            height: 450px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, rgba(99, 102, 241, 0.06) 40%, rgba(245, 158, 11, 0.04) 70%, transparent 80%);
+            filter: blur(80px);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .card-white {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.04), 0 8px 10px -6px rgba(15, 23, 42, 0.02);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .card-white:hover {
+            border-color: rgba(148, 163, 184, 0.5);
+            transform: translateY(-2px);
+        }
+        .btn-apple-blue {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .btn-apple-blue:hover {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            transform: translateY(-1px);
+        }
+        .terminal-scroll::-webkit-scrollbar { width: 5px; }
+        .terminal-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 5px; }
+        #toast {
+            visibility: hidden;
+            opacity: 0;
+            transform: translate(-50%, 14px);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+        #qrModal { display: none; }
+        #qrModal.active { display: flex; }
+    </style>
+</head>
+<body class="min-h-screen relative selection:bg-blue-600 selection:text-white">
+    <div class="ambient-light-top"></div>
+
+    <!-- Top Navigation Bar -->
+    <nav class="border-b border-slate-200/90 bg-white/85 backdrop-blur-md sticky top-0 z-40 shadow-xs">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 font-bold text-sm">
+                    ⚡
+                </div>
+                <div>
+                    <span class="text-sm font-bold text-slate-900 tracking-tight">anreal009</span>
+                    <span class="text-xs text-slate-500 font-mono hidden sm:inline ml-1">• Config Portal</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 text-xs">
+                <button onclick="pingServer()" title="Kiểm tra độ trễ" class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono hover:bg-emerald-100 transition-colors flex items-center gap-1.5 cursor-pointer">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="navPing">Ping: --ms</span>
+                </button>
+                <button onclick="toggleSound()" id="btnSound" title="Bật/Tắt thông báo âm thanh" class="px-2 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">
+                    🔊
+                </button>
+                <button onclick="toggleQrModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-medium transition-colors flex items-center gap-1.5 cursor-pointer">
+                    <span>Quét QR</span>
+                </button>
+                <a href="https://github.com/anreal009" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium transition-colors">
+                    GitHub
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="relative z-10 max-w-2xl mx-auto px-4 py-8 sm:py-10 space-y-6">
+        <header class="space-y-2 text-center sm:text-left">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-mono font-medium">
+                <span>anreal009</span>
+                <span class="text-blue-300">•</span>
+                <span>iOS CONFIG SUITE</span>
+                <span class="text-blue-300">•</span>
+                <span class="font-bold">v3.2.7</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                Cổng Cấu Hình DNS &amp; Hệ Sinh Thái iOS
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
+                Trang cấu hình và tài liệu module cho các trình quản lý mạng trên iOS. Phiên bản đã dọn sạch mã khóa miền và bẫy trình quét.
+            </p>
+        </header>
+
+        <!-- Core Profile Card -->
+        <section class="card-white rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex items-start justify-between pb-3.5 border-b border-slate-100">
+                <div class="space-y-0.5">
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <span>Hồ Sơ Cấu Hình DNS</span>
+                        <span id="profileBadge" class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-semibold">anreal009</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">Duy trì bởi: <strong class="text-slate-800">anreal009</strong></p>
+                </div>
+                <span class="text-xs font-mono text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200 font-medium">
+                    v3.2.7
+                </span>
+            </div>
+
+            <div class="space-y-2.5">
+                <button onclick="downloadDnsProfile()" id="btnDownload" class="btn-apple-blue flex items-center justify-center gap-2.5 w-full py-4 px-6 rounded-xl text-white font-bold text-sm sm:text-base cursor-pointer">
+                    <span>TẢI CẤU HÌNH DNS (.mobileconfig)</span>
+                </button>
+
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <button onclick="copyDnsUrl()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-semibold transition-colors cursor-pointer">
+                        Sao Chép Link Tải
+                    </button>
+                    <button onclick="downloadRootCa()" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-semibold transition-colors cursor-pointer">
+                        Tải Chứng Chỉ Root CA
+                    </button>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-600 font-medium">Tùy biến tên hiển thị:</span>
+                    <span id="currentProfileName" class="text-[10px] font-mono text-slate-500">anreal009</span>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="inputUsername" placeholder="Nhập tên riêng (ví dụ: anreal009)..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white font-mono">
+                    <button onclick="personalizeProfile()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white transition-colors cursor-pointer">
+                        Đổi Tên
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Diagnostic Widget -->
+        <section class="card-white rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="space-y-1">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">Kiểm Tra Trạng Thái Trình Duyệt</h3>
+                <p class="text-xs text-slate-600">Kiểm tra nhanh kết nối trình duyệt hiện tại và cập nhật nhật ký.</p>
+            </div>
+
+            <button onclick="runDiagnosticTest()" id="btnDiag" class="btn-apple-blue flex items-center justify-center gap-2 w-full py-3.5 px-4 rounded-xl text-white font-bold text-xs sm:text-sm cursor-pointer">
+                <span id="diagIcon">⚡</span>
+                <span id="diagBtnText">CHẠY KIỂM TRA NHANH</span>
+            </button>
+
+            <div id="diagResultBox" class="hidden space-y-3 pt-2 border-t border-slate-100 font-mono text-xs">
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[11px] text-slate-500">
+                        <span id="diagStatusText">Đang kiểm tra...</span>
+                        <span id="diagPercentText">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                        <div id="diagProgressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+                        <span class="text-slate-600 font-sans">1. Protocol</span>
+                        <span id="diagCard1" class="font-bold text-slate-400">Chờ</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+                        <span class="text-slate-600 font-sans">2. Hostname</span>
+                        <span id="diagCard2" class="font-bold text-slate-400">Chờ</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+                        <span class="text-slate-600 font-sans">3. Online Status</span>
+                        <span id="diagCard3" class="font-bold text-slate-400">Chờ</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+                        <span class="text-slate-600 font-sans">4. Config Profile</span>
+                        <span id="diagCard4" class="font-bold text-slate-400">Chờ</span>
+                    </div>
+                </div>
+
+                <div id="diagSummaryBanner" class="p-3.5 rounded-xl border text-xs leading-relaxed font-sans font-medium"></div>
+            </div>
+        </section>
+
+        <!-- Domain Search -->
+        <section class="card-white rounded-2xl p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">Tra Cứu Tên Miền Mẫu</h3>
+                <span id="domainCount" class="text-xs font-mono text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200 font-semibold">0 Tên Miền</span>
+            </div>
+
+            <div class="space-y-2">
+                <input type="text" id="searchDomain" oninput="filterDomains()" placeholder="Tìm kiếm tên miền..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white font-mono">
+                <div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
+                    <button onclick="setCategory('ALL')" class="cat-btn px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold cursor-pointer">Tất Cả</button>
+                    <button onclick="setCategory('LOCKET')" class="cat-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 cursor-pointer">Locket</button>
+                    <button onclick="setCategory('SPOTIFY')" class="cat-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 cursor-pointer">Spotify</button>
+                    <button onclick="setCategory('YOUTUBE')" class="cat-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 cursor-pointer">YouTube</button>
+                    <button onclick="setCategory('TRACKING')" class="cat-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 cursor-pointer">Tracking</button>
+                </div>
+            </div>
+
+            <div id="domainList" class="max-h-48 overflow-y-auto terminal-scroll space-y-1.5 pr-1 font-mono text-xs"></div>
+        </section>
+
+        <!-- Proxy Ecosystem -->
+        <section class="card-white rounded-2xl p-5 space-y-3.5">
+            <h3 class="text-sm font-bold text-slate-900">Module Cho Ứng Dụng Proxy iOS</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <button onclick="copyAppModule('Shadowrocket')" class="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left cursor-pointer">
+                    <div class="font-bold text-slate-800">Shadowrocket</div>
+                    <div class="text-[10px] text-slate-500 font-mono mt-0.5">.module</div>
+                </button>
+                <button onclick="copyAppModule('Loon')" class="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left cursor-pointer">
+                    <div class="font-bold text-slate-800">Loon</div>
+                    <div class="text-[10px] text-slate-500 font-mono mt-0.5">.plugin</div>
+                </button>
+                <button onclick="copyAppModule('Surge')" class="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left cursor-pointer">
+                    <div class="font-bold text-slate-800">Surge</div>
+                    <div class="text-[10px] text-slate-500 font-mono mt-0.5">.sgmodule</div>
+                </button>
+                <button onclick="copyAppModule('QuantumultX')" class="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left cursor-pointer">
+                    <div class="font-bold text-slate-800">Quantumult X</div>
+                    <div class="text-[10px] text-slate-500 font-mono mt-0.5">.snippet</div>
+                </button>
+                <button onclick="copyAppModule('Egern')" class="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left cursor-pointer">
+                    <div class="font-bold text-slate-800">Egern</div>
+                    <div class="text-[10px] text-slate-500 font-mono mt-0.5">.yaml</div>
+                </button>
+                <button onclick="copyAppModule('Stash')" class="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left cursor-pointer">
+                    <div class="font-bold text-slate-800">Stash</div>
+                    <div class="text-[10px] text-slate-500 font-mono mt-0.5">.stoverride</div>
+                </button>
+                <button onclick="copyAppModule('LanceX')" class="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left cursor-pointer">
+                    <div class="font-bold text-slate-800">LanceX</div>
+                    <div class="text-[10px] text-slate-500 font-mono mt-0.5">.module</div>
+                </button>
+                <button onclick="copyAppModule('All')" class="p-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-left cursor-pointer">
+                    <div class="font-bold text-blue-700">Repo Root</div>
+                    <div class="text-[10px] text-blue-500 font-mono mt-0.5">Module/</div>
+                </button>
+            </div>
+        </section>
+
+        <!-- Console -->
+        <section class="card-white rounded-2xl p-5 space-y-3 font-mono text-xs">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                <span class="text-slate-600 font-sans font-semibold text-xs">Console Log</span>
+                <button onclick="pushSimulatedQuery()" class="text-[10px] text-blue-700 font-semibold px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 cursor-pointer">
+                    Ghi log test
+                </button>
+            </div>
+            <div id="terminalBody" class="h-28 overflow-y-auto terminal-scroll space-y-1.5 text-[11px] text-slate-700 font-mono bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div class="text-emerald-700 font-semibold">&gt; Ready for anreal009</div>
+            </div>
+        </section>
+
+        <!-- Troubleshooting Tabs -->
+        <section class="card-white rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap gap-1.5 font-mono text-xs border-b border-slate-100 pb-2">
+                <button onclick="setTroubleTab('locket')" id="tabBtnLocket" class="trouble-tab px-3 py-1.5 rounded-xl bg-amber-500 text-white font-bold cursor-pointer">Locket</button>
+                <button onclick="setTroubleTab('spotify')" id="tabBtnSpotify" class="trouble-tab px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 cursor-pointer">Spotify</button>
+                <button onclick="setTroubleTab('ca')" id="tabBtnCa" class="trouble-tab px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 cursor-pointer">Root CA</button>
+                <button onclick="setTroubleTab('youtube')" id="tabBtnYoutube" class="trouble-tab px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 cursor-pointer">YouTube &amp; Proxy</button>
+            </div>
+            <div id="troubleContentLocket" class="trouble-content text-xs text-slate-600">Kiểm tra lại hồ sơ cấu hình và khởi động lại ứng dụng.</div>
+            <div id="troubleContentSpotify" class="trouble-content hidden text-xs text-slate-600">Xóa cache ứng dụng Spotify rồi mở lại sau khi bật cấu hình.</div>
+            <div id="troubleContentCa" class="trouble-content hidden text-xs text-slate-600">Vào Cài đặt → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận.</div>
+            <div id="troubleContentYoutube" class="trouble-content hidden text-xs text-slate-600">Dùng module tương ứng với ứng dụng proxy bạn đang cài trên iOS.</div>
+        </section>
+
+        <footer class="pt-6 pb-2 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div>anreal009 • iOS Config Portal</div>
+            <div class="flex items-center gap-3">
+                <a href="https://github.com/anreal009" target="_blank" rel="noopener noreferrer" class="hover:text-slate-900">GitHub</a>
+                <span>•</span>
+                <a href="https://anreal009.github.io/" target="_blank" rel="noopener noreferrer" class="hover:text-slate-900">Pages</a>
+            </div>
+        </footer>
+    </main>
+
+    <!-- QR Modal -->
+    <div id="qrModal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm items-center justify-center p-4">
+        <div class="card-white rounded-2xl p-6 max-w-xs w-full text-center space-y-3 relative">
+            <button onclick="toggleQrModal()" class="absolute top-3 right-3 text-slate-400 hover:text-slate-800 p-1 rounded-lg bg-slate-100 cursor-pointer">✕</button>
+            <h3 class="text-sm font-bold text-slate-900">Quét QR</h3>
+            <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl inline-block">
+                <img id="qrImage" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https%3A%2F%2Fanreal009.github.io%2F&margin=4" alt="QR Code" class="w-44 h-44 block mx-auto">
+            </div>
+            <button onclick="toggleQrModal()" class="w-full py-2 rounded-lg bg-slate-900 text-xs font-semibold text-white cursor-pointer">Đóng</button>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-2xl">
+        <span id="toastIcon">✅</span>
+        <span id="toastMsg">Đã sao chép.</span>
+    </div>
+
+    <script>
+        const REPO_BASE = 'https://raw.githubusercontent.com/anreal009/anreal009-config/main';
+        const CONFIG_URL = 'https://anreal009.github.io/config.mobileconfig';
+        const CA_URL = 'https://anreal009.github.io/rootca.crt';
+
+        const DOMAINS = [
+            { domain: 'api.revenuecat.com', cat: 'LOCKET', action: 'ROUTE' },
+            { domain: 'spclient.wg.spotify.com', cat: 'SPOTIFY', action: 'FILTER' },
+            { domain: 'googlevideo.com', cat: 'YOUTUBE', action: 'ROUTE' },
+            { domain: 'pagead2.googlesyndication.com', cat: 'TRACKING', action: 'BLOCK' }
+        ];
+
+        let soundEnabled = true;
+        let currentCategory = 'ALL';
+        let profileName = 'anreal009';
+
+        function showToast(msg, icon = '✅') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastIcon').textContent = icon;
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        function logConsole(text, cls = 'text-slate-700') {
+            const body = document.getElementById('terminalBody');
+            const line = document.createElement('div');
+            line.className = cls;
+            line.textContent = `> ${text}`;
+            body.appendChild(line);
+            body.scrollTop = body.scrollHeight;
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('btnSound').textContent = soundEnabled ? '🔊' : '🔇';
+            showToast(soundEnabled ? 'Đã bật âm báo' : 'Đã tắt âm báo');
+        }
+
+        function toggleQrModal() {
+            document.getElementById('qrModal').classList.toggle('active');
+        }
+
+        async function pingServer() {
+            const t0 = performance.now();
+            try {
+                await fetch(window.location.href, { cache: 'no-store' });
+            } catch (_) {}
+            const ms = Math.max(1, Math.round(performance.now() - t0));
+            document.getElementById('navPing').textContent = `Ping: ${ms}ms`;
+            logConsole(`Ping local check: ${ms}ms`, 'text-emerald-700');
+        }
+
+        function copyText(text, label) {
+            navigator.clipboard?.writeText(text).catch(() => {});
+            showToast(`Đã sao chép ${label}`);
+            logConsole(`Copied ${label}: ${text}`, 'text-blue-700');
+        }
+
+        function downloadDnsProfile() {
+            showToast(`Chuẩn bị tải cấu hình cho ${profileName}`);
+            logConsole(`Request profile: ${CONFIG_URL}`);
+        }
+
+        function copyDnsUrl() {
+            copyText(CONFIG_URL, 'link cấu hình');
+        }
+
+        function downloadRootCa() {
+            showToast('Kiểm tra tệp Root CA trên repo của bạn');
+            logConsole(`Request CA: ${CA_URL}`);
+        }
+
+        function personalizeProfile() {
+            const val = document.getElementById('inputUsername').value.trim();
+            if (!val) return showToast('Vui lòng nhập tên', '⚠️');
+            profileName = val;
+            document.getElementById('profileBadge').textContent = profileName;
+            document.getElementById('currentProfileName').textContent = profileName;
+            showToast(`Đã cập nhật tên: ${profileName}`);
+        }
+
+        function runDiagnosticTest() {
+            const box = document.getElementById('diagResultBox');
+            const bar = document.getElementById('diagProgressBar');
+            const pct = document.getElementById('diagPercentText');
+            const status = document.getElementById('diagStatusText');
+            box.classList.remove('hidden');
+
+            document.getElementById('diagCard1').textContent = window.location.protocol.replace(':', '').toUpperCase();
+            document.getElementById('diagCard2').textContent = window.location.hostname || 'file://';
+            document.getElementById('diagCard3').textContent = navigator.onLine ? 'Online' : 'Offline';
+            document.getElementById('diagCard4').textContent = profileName;
+
+            bar.style.width = '100%';
+            pct.textContent = '100%';
+            status.textContent = 'Hoàn tất kiểm tra trình duyệt';
+            const banner = document.getElementById('diagSummaryBanner');
+            banner.className = 'p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-medium';
+            banner.textContent = 'Trang đã gỡ mã khóa miền và sẵn sàng kiểm thử trên môi trường của bạn.';
+        }
+
+        function setCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach((btn) => {
+                btn.className = 'cat-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 cursor-pointer';
+            });
+            event.target.className = 'cat-btn px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold cursor-pointer';
+            filterDomains();
+        }
+
+        function filterDomains() {
+            const q = document.getElementById('searchDomain').value.trim().toLowerCase();
+            const list = document.getElementById('domainList');
+            const items = DOMAINS.filter((d) =>
+                (currentCategory === 'ALL' || d.cat === currentCategory) &&
+                (!q || d.domain.toLowerCase().includes(q))
+            );
+            document.getElementById('domainCount').textContent = `${items.length} Tên Miền`;
+            list.innerHTML = items.map((d) =>
+                `<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
+                    <span>${d.domain}</span>
+                    <span class="text-[10px] font-bold text-blue-700">${d.action}</span>
+                </div>`
+            ).join('');
+        }
+
+        function copyAppModule(app) {
+            const map = {
+                Shadowrocket: `${REPO_BASE}/Module/anreal009_Shadowrocket.module`,
+                Loon: `${REPO_BASE}/Module/anreal009_Loon.plugin`,
+                Surge: `${REPO_BASE}/Module/anreal009_Surge.sgmodule`,
+                QuantumultX: `${REPO_BASE}/Module/anreal009_QuantumultX.snippet`,
+                Egern: `${REPO_BASE}/Module/anreal009_Egern.yaml`,
+                Stash: `${REPO_BASE}/Module/anreal009_Stash.stoverride`,
+                LanceX: `${REPO_BASE}/Module/anreal009_LanceX.module`,
+                All: `${REPO_BASE}/Module/`
+            };
+            copyText(map[app] || REPO_BASE, app);
+        }
+
+        function pushSimulatedQuery() {
+            logConsole(`Test query at ${new Date().toLocaleTimeString('vi-VN')}`);
+        }
+
+        function setTroubleTab(tab) {
+            document.querySelectorAll('.trouble-content').forEach((el) => el.classList.add('hidden'));
+            document.querySelectorAll('.trouble-tab').forEach((btn) => {
+                btn.className = 'trouble-tab px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 cursor-pointer';
+            });
+            const key = tab.charAt(0).toUpperCase() + tab.slice(1);
+            document.getElementById(`troubleContent${key}`)?.classList.remove('hidden');
+            const activeBtn = document.getElementById(`tabBtn${key}`);
+            if (activeBtn) activeBtn.className = 'trouble-tab px-3 py-1.5 rounded-xl bg-amber-500 text-white font-bold cursor-pointer';
+        }
+
+        filterDomains();
+        pingServer();
+    </script>
+</body>
+</html>
